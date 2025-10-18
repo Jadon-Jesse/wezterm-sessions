@@ -7,37 +7,38 @@ local pub = {}
 --- wezterm plugin directory
 local plugin_dir
 
---- checks if the user is on windows
-local is_windows = wezterm.target_triple == "x86_64-pc-windows-msvc"
-local separator = is_windows and "\\" or "/"
+-- Define the URL of your plugin
+local PLUGIN_URL = "https://github.com/Jadon-Jesse/wezterm-sessions"
 
---- Checks if the plugin directory exists
---- @return boolean
-local function directory_exists(path)
-    local success, result = pcall(wezterm.read_dir, plugin_dir .. path)
-    return success and result
+--- Finds the directory for this specific plugin
+--- @return string?
+local function find_plugin_dir()
+  for _, p in ipairs(wezterm.plugin.list()) do
+    if p.url == PLUGIN_URL then
+      return p.plugin_dir
+    end
+  end
+  return nil
 end
 
---- Returns the name of the package, used when requiring modules
---- @return string
-local function get_require_path()
-    local path1 = "httpssCssZssZsgithubsDscomsZsabidibosZswezterm-sessions"
-    local path2 = "httpssCssZssZsgithubsDscomsZsabidibosZswezterm-sessionsZs"
-    return directory_exists(path2) and path2 or path1
+plugin_dir = find_plugin_dir()
+
+if not plugin_dir then
+  wezterm.log_error("Could not find the plugin directory for wezterm-sessions. Make sure it's correctly installed.")
+  return pub
 end
+
+local separator = package.config:sub(1, 1)
 
 --- Adds the wezterm plugin directory to the lua path
 local function enable_sub_modules()
-    plugin_dir = wezterm.plugin.list()[1].plugin_dir:gsub(separator .. "[^" .. separator .. "]*$", "")
-    package.path = package.path
-        .. ";"
-        .. plugin_dir
-        .. separator
-        .. get_require_path()
-        .. separator
-        .. "plugin"
-        .. separator
-        .. "?.lua"
+  package.path = package.path
+    .. ";"
+    .. plugin_dir
+    .. separator
+    .. "plugin"
+    .. separator
+    .. "?.lua"
 end
 enable_sub_modules()
 
@@ -46,7 +47,7 @@ local ws_mod = require("workspace")
 local fs_mod = require("fs")
 
 --- The directory where we store the workspaces state
-local save_state_dir = plugin_dir .. separator .. get_require_path() .. separator .. "state" .. separator
+local save_state_dir = plugin_dir .. separator .. "state" .. separator
 
 --- Loads the saved json file matching the current workspace.
 function pub.restore_state(window)
